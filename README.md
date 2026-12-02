@@ -27,6 +27,10 @@ python3 -m http.server 8765
 
 and open http://127.0.0.1:8765/owners/claim.html.
 
+## Schemas
+
+The Pages workflow also publishes the schema files the latest data release attaches at `/schema/`, so each one is served at the URL its `$id` names, such as https://opencampingdb.github.io/schema/place.connecting.schema.json. The data repository's release workflow makes them (`pipeline/connecting.py` in opencampingdb/data). `schema/` is not committed here.
+
 ## Settings
 
 `owners/config.js` holds the intake address and the app key for the app `owner-page`, which is in the intake's `APP_KEYS` secret. The key is public: it only identifies these pages to the intake. The intake allows 5 owner submissions a day from each browser and 10 from each network. If the intake address changes, change it in `owners/config.js` and in the `connect-src` of every page's Content Security Policy.

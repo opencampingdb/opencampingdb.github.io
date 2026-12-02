@@ -1,6 +1,7 @@
 # Publishes the site to GitHub Pages with the owner pages' place search,
-# built from the latest data release. Runs on every push to main, every few
-# hours to pick up new releases, and on request.
+# built from the latest data release, and the schema files that release
+# attaches, at /schema/. Runs on every push to main, every few hours to pick
+# up new releases, and on request.
 
 name: Pages
 
@@ -76,8 +77,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # The place search and the schemas come from the same release.
       - name: Download the latest data release
-        run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/places.ndjson.gz" https://github.com/opencampingdb/data/releases/latest/download/places.ndjson.gz
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(curl -fsSL --retry 3 https://github.com/opencampingdb/data/releases/latest/download/manifest.json \
+            | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["release"])')"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          gh release download "$tag" --repo opencampingdb/data --dir "$RUNNER_TEMP" --pattern places.ndjson.gz
 
       - name: Build the place search
         run: python3 -I scripts/build_place_search.py "$RUNNER_TEMP/places.ndjson.gz" owners/search
@@ -86,6 +96,30 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/site"
           rsync -a --exclude .git --exclude .github --exclude scripts ./ "$RUNNER_TEMP/site/"
+
+      # The schema files of the latest data release, at the URLs their $id
+      # names: https://opencampingdb.github.io/schema/<file>. A release from
+      # before the data releases attached them has none, and the site is
+      # published without them.
+      - name: Add the schemas of the latest data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.data.outputs.tag }}
+        run: |
+          set -euo pipefail
+          names="$(gh release view "$TAG" --repo opencampingdb/data --json assets \
+            --jq '.assets[].name | select(endswith(".schema.json"))')"
+          if [ -z "$names" ]; then
+            echo "::warning::$TAG attaches no schema files, so none are published"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/site/schema"
+          gh release download "$TAG" --repo opencampingdb/data --dir "$RUNNER_TEMP/site/schema" --pattern '*.schema.json'
+          for file in "$RUNNER_TEMP"/site/schema/*.schema.json; do
+            python3 -I -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$file"
+          done
+          echo "Published the schemas of $TAG:"
+          ls "$RUNNER_TEMP/site/schema"
 
       - name: Upload
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
