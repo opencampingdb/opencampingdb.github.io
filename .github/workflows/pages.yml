@@ -84,11 +84,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$(curl -fsSL --retry 3 https://github.com/opencampingdb/data/releases/latest/download/manifest.json \
+          tag="$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 https://github.com/opencampingdb/data/releases/latest/download/manifest.json \
             | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["release"])')"
           # The tag goes into $GITHUB_OUTPUT and gh commands: only a release tag is taken.
           if ! [[ "$tag" =~ ^data-[0-9]{8}T[0-9]{6}Z$ ]]; then
-            echo "::error::the latest manifest names release '${tag:0:80}', which is not a data release tag"
+            # Printed without control characters, cut to 80 characters and with % escaped,
+            # so the tag cannot add lines or workflow commands to the log.
+            shown="$(printf '%s' "$tag" | tr -d '[:cntrl:]')"
+            shown="${shown:0:80}"
+            shown="${shown//%/%25}"
+            echo "::error::the latest manifest names release '$shown', which is not a data release tag"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -117,7 +122,7 @@ jobs:
           names="$(gh release view "$TAG" --repo opencampingdb/data --json assets \
             --jq '.assets[].name | select(endswith(".schema.json"))')"
           if [ -z "$names" ]; then
-            served="$(curl -s -o /dev/null -w '%{http_code}' --retry 3 https://opencampingdb.github.io/schema/place.schema.json || true)"
+            served="$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 30 --retry 3 https://opencampingdb.github.io/schema/place.schema.json || true)"
             if [ "$served" = "200" ]; then
               echo "::error::$TAG attaches no schema files, but the site serves them: not publishing a site without /schema/"
               exit 1
