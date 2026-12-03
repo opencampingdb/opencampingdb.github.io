@@ -86,6 +86,11 @@ jobs:
           set -euo pipefail
           tag="$(curl -fsSL --retry 3 https://github.com/opencampingdb/data/releases/latest/download/manifest.json \
             | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["release"])')"
+          # The tag goes into $GITHUB_OUTPUT and gh commands: only a release tag is taken.
+          if ! [[ "$tag" =~ ^data-[0-9]{8}T[0-9]{6}Z$ ]]; then
+            echo "::error::the latest manifest names release '${tag:0:80}', which is not a data release tag"
+            exit 1
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           gh release download "$tag" --repo opencampingdb/data --dir "$RUNNER_TEMP" --pattern places.ndjson.gz
 
@@ -100,7 +105,9 @@ jobs:
       # The schema files of the latest data release, at the URLs their $id
       # names: https://opencampingdb.github.io/schema/<file>. A release from
       # before the data releases attached them has none, and the site is
-      # published without them.
+      # published without them. Once the site serves schemas, a release
+      # without them fails the build, so the last good site stays up and no
+      # $id URL stops answering.
       - name: Add the schemas of the latest data release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,7 +117,16 @@ jobs:
           names="$(gh release view "$TAG" --repo opencampingdb/data --json assets \
             --jq '.assets[].name | select(endswith(".schema.json"))')"
           if [ -z "$names" ]; then
-            echo "::warning::$TAG attaches no schema files, so none are published"
+            served="$(curl -s -o /dev/null -w '%{http_code}' --retry 3 https://opencampingdb.github.io/schema/place.schema.json || true)"
+            if [ "$served" = "200" ]; then
+              echo "::error::$TAG attaches no schema files, but the site serves them: not publishing a site without /schema/"
+              exit 1
+            fi
+            if [ "$served" != "404" ]; then
+              echo "::error::$TAG attaches no schema files, and the site's place.schema.json answered $served, so it is not known whether the site serves them"
+              exit 1
+            fi
+            echo "::warning::$TAG attaches no schema files, so none are published (the site serves none yet)"
             exit 0
           fi
           mkdir -p "$RUNNER_TEMP/site/schema"
