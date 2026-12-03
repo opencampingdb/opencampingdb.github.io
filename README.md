@@ -7,6 +7,7 @@ Plain HTML, CSS and JavaScript with no libraries and no trackers. Every page set
 | Page | What it does |
 |---|---|
 | `index.html` | The home page, with links for owners, for the data and for OpenStreetMap mappers |
+| `llms.txt` | An index for AI agents of the pages a Connecting app needs: the quickstart, the reference pages, the schemas, the licence page and the packages. The data repository keeps the same index at its root, without the line that links to it: change both together |
 | `owners/index.html` | Explains the three choices and how a claim works |
 | `owners/claim.html` | Claim a place already in the data, found by name. A link with `?place=ocdb_...` chooses the place |
 | `owners/list.html` | List a private property (farm stay), with a "Use my location" button |
