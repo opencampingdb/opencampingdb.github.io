@@ -5,10 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://ocdb-feedback-intake.scrytch.workers.dev; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <meta name="description" content="A free, open list of places to camp and stop in Australia.">
-    <title>Open Camping DB | Open Camping DB</title>
+    <meta name="description" content="Open Camping DB: a free, open dataset of camp sites, caravan parks, rest areas and places to stop in Australia, built from OpenStreetMap and updated every night. Download it under the ODbL or read it with npm packages.">
+    <link rel="canonical" href="https://opencampingdb.github.io/">
+    <title>Open Camping DB: free open data of camp sites in Australia</title>
     <link rel="stylesheet" href="owners/style.css">
     <link rel="icon" type="image/png" href="/logo.png">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "Open Camping DB",
+  "description": "A free, open dataset of the places travellers camp and stop at in Australia: camp sites, caravan parks, national park and state forest campsites, showgrounds, rest areas, dump points, drinking water and toilets. Built from OpenStreetMap every night and improved by the people who use it.",
+  "url": "https://opencampingdb.github.io/",
+  "sameAs": "https://github.com/opencampingdb/data",
+  "keywords": ["camping", "camp sites", "campgrounds", "caravan parks", "free camping", "rest areas", "dump points", "Australia", "OpenStreetMap", "open data"],
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "isAccessibleForFree": true,
+  "creator": { "@type": "Organization", "name": "Open Camping DB", "url": "https://github.com/opencampingdb" },
+  "spatialCoverage": { "@type": "Place", "name": "Australia" },
+  "distribution": [
+    { "@type": "DataDownload", "encodingFormat": "application/x-ndjson", "contentUrl": "https://github.com/opencampingdb/data/releases/latest/download/places.ndjson.gz" },
+    { "@type": "DataDownload", "encodingFormat": "application/vnd.sqlite3", "contentUrl": "https://github.com/opencampingdb/data/releases/latest/download/ocdb.sqlite.gz" }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
@@ -20,7 +40,8 @@
       <p class="lead">A free, open list of places to camp and stop in Australia, built from OpenStreetMap and improved by the people who use it.</p>
       <ul class="choices">
         <li><a href="owners/"><strong>For owners</strong>Claim your place, keep it up to date or list your private property.</a></li>
-        <li><a href="https://github.com/opencampingdb/data"><strong>The data</strong>Download it, read the licence and connect an app.</a></li>
+        <li><a href="https://github.com/opencampingdb/data"><strong>The data</strong>Download it and read the licence.</a></li>
+        <li><a href="https://github.com/opencampingdb/data/blob/main/CONNECTING.md"><strong>For app developers</strong>Show the places in your app, from the quickstart, the npm packages and the rules for AI agents.</a></li>
         <li><a href="https://maproulette.org/browse/projects/66368"><strong>For OpenStreetMap mappers</strong>Help resolve issues with sites and places, and what travellers report, on MapRoulette.</a></li>
       </ul>
     </main>
