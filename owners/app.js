@@ -49,6 +49,14 @@
     return text === "" ? NaN : Number(text);
   }
 
+  // A web address as people type it: "www.example.com.au" and "http://..." become https.
+  function webAddress(text) {
+    if (!text) return text;
+    if (/^https?:/i.test(text)) return "https://" + text.replace(/^https?:\/*/i, "");
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) return text;
+    return "https://" + text.replace(/^\/+/, "");
+  }
+
   // Facts from the select boxes. "" means not given (or no change).
   function facts(form) {
     var out = {};
@@ -89,7 +97,7 @@
       var body = base(form, "owner_claim");
       body.place = value(form, "place");
       body.owner = { name: value(form, "owner_name"), email: value(form, "owner_email") };
-      body.claim = { proof_url: value(form, "proof_url") };
+      body.claim = { proof_url: webAddress(value(form, "proof_url")) };
       return body;
     },
     list: function (form) {
@@ -97,7 +105,7 @@
       body.place = null;
       body.location = location(form);
       body.owner = { name: value(form, "owner_name"), email: value(form, "owner_email") };
-      body.claim = { proof_url: value(form, "proof_url") };
+      body.claim = { proof_url: webAddress(value(form, "proof_url")) };
       body.listing = { name: value(form, "listing_name"), facts: facts(form) };
       var description = value(form, "description");
       if (description) body.listing.description = description;
@@ -135,6 +143,30 @@
     return el;
   }
 
+  // The intake names fields the way apps send them. These are the same problems in plain words.
+  var PLAIN_ERRORS = [
+    ["claim.proof_url ", "Check your website address. It must be a public page, such as https://www.example.com.au"],
+    ["owner.name ", "Please enter your name."],
+    ["owner.email ", "Check your email address."],
+    ["listing.name ", "Check the name guests will see. It can be up to 100 characters."],
+    ["listing.description must not hold ", "Take phone numbers, email addresses and links out of the description. Put them in the booking fields."],
+    ["listing.facts needs ", "Give a booking page or a booking phone number."],
+    ["listing.facts.booking_url ", "Check your booking page. It must start with https://"],
+    ["listing.facts.phone ", "Check your booking phone number."],
+    ["location is required", "Give the latitude and longitude of the spot where guests stay."],
+    ["location must ", "Give both the latitude and the longitude."],
+    ["location.lat ", "Check the latitude. It is a number such as -36.851234."],
+    ["location.lon ", "Check the longitude. It is a number such as 144.551234."],
+  ];
+
+  function plainError(detail) {
+    var text = String(detail);
+    for (var i = 0; i < PLAIN_ERRORS.length; i++) {
+      if (text.indexOf(PLAIN_ERRORS[i][0]) === 0) return PLAIN_ERRORS[i][1];
+    }
+    return text;
+  }
+
   function showErrors(status, title, details) {
     clear(status);
     var box = add(status, "div", "", "error");
@@ -149,31 +181,226 @@
     box.focus();
   }
 
-  function copyButton(parent, text, label) {
+  function selectText(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function squash(text) {
+    return String(text).replace(/\s+/g, "");
+  }
+
+  // Only the last thing copied is still on the clipboard, so only it says so.
+  var copiedNotes = [];
+
+  // A button that copies the text shown in source. onCopied runs once the whole
+  // text is on the clipboard, whether the button or the reader's own copy put it there.
+  function copyButton(parent, source, label, note, onCopied) {
     var button = add(parent, "button", label, "secondary");
     button.type = "button";
-    button.addEventListener("click", function () {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(function () {
-          button.textContent = "Copied";
-        });
+    var said = add(parent, "span", "", "copied");
+    said.setAttribute("role", "status");
+    copiedNotes.push(said);
+    var done = function () {
+      copiedNotes.forEach(function (other) {
+        if (other !== said) other.textContent = "";
+      });
+      said.textContent = note;
+      if (onCopied) onCopied();
+    };
+    // Without clipboard access, select the text so the reader can copy it.
+    var fallback = function () {
+      selectText(source);
+      var copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (e) {
+        copied = false;
       }
+      if (copied) done();
+      else said.textContent = "Selected. Now copy it from your browser's menu.";
+    };
+    source.addEventListener("copy", function () {
+      if (squash(window.getSelection()) === squash(source.textContent)) done();
+      else said.textContent = "";
+    });
+    button.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(source.textContent).then(done, fallback);
+      else fallback();
     });
   }
 
-  function showClaimResult(status, answer, proofUrl) {
+  // Most browsers ask before closing the page while the token is not marked as saved
+  // or the code has not been copied.
+  var unsaved = {};
+
+  function warnBeforeLeaving(event) {
+    if (!unsaved.token && !unsaved.code) return;
+    event.preventDefault();
+    event.returnValue = "";
+  }
+
+  // The last full day of the 7 days we look for the code, such as "Wednesday 30 December".
+  function lastDay() {
+    var day = new Date();
+    day.setDate(day.getDate() + 6);
+    // Words, not figures: 3/4 is a different day in other countries.
+    return day.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
+  }
+
+  function parseUrl(text) {
+    try {
+      return new URL(text);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function isFacebook(url) {
+    return Boolean(url) && /(^|\.)(facebook|fb)\.com$/i.test(url.hostname);
+  }
+
+  // What to send to whoever looks after the website. It never holds the token.
+  function webPersonMessage(code, page, day) {
+    return [
+      "Hi,",
+      "",
+      "Please add this line inside the <head> of " + page,
+      "",
+      '<meta name="opencampingdb-claim" content="' + code + '">',
+      "",
+      "If you can't edit the <head>, put this code anywhere on the page as ordinary text instead: " + code,
+      "",
+      "Please have it live by " + day + ". It shows Open Camping DB that the place is ours. You can take it off once our claim is approved.",
+      "",
+      "More about it: https://opencampingdb.github.io/owners/",
+      "",
+      "Thank you",
+    ].join("\n");
+  }
+
+  // A secret or code to copy whole: one tap selects all of it, and page translation leaves it alone.
+  function copyText(parent, tag, text, className) {
+    var el = add(parent, tag, text, className);
+    el.setAttribute("translate", "no");
+    return el;
+  }
+
+  function pageLink(parent, url, text) {
+    if (!url || url.protocol !== "https:") return add(parent, "span", text);
+    var link = add(parent, "a", text);
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }
+
+  function steps(parent, items) {
+    var list = add(parent, "ol");
+    items.forEach(function (text) {
+      add(list, "li", text);
+    });
+  }
+
+  function websiteSteps(box, answer, page, day) {
+    add(box, "h4", "If you look after the website yourself");
+    steps(box, [
+      "Open your website editor and go to that page.",
+      "Paste the code near the top of the page as ordinary text, such as under the first paragraph. Small print is fine.",
+      "Save or publish the page. Then open the link above and check you can see the code.",
+    ]);
+    add(box, "p", "Our check only reads text that is part of the page itself, not pictures, pop-ups, chat boxes or other add-ons. Do not use a comment or review, because we cannot accept those.");
+    add(box, "p", "Not sure how? Send the message below to whoever built your website.");
+
+    add(box, "h4", "If someone else looks after it");
+    add(box, "p", "Send them this message. It does not include your private token.");
+    var text = webPersonMessage(answer.code, page, day);
+    var message = copyText(box, "div", text, "secret message");
+    var actions = add(box, "div", "", "actions");
+    var email = add(actions, "a", "Email this message", "button secondary");
+    email.href = "mailto:?subject=" + encodeURIComponent("Please add a line to our website") + "&body=" + encodeURIComponent(text.replace(/\n/g, "\r\n"));
+    // In a new tab, so an email site that opens for the link never replaces this page.
+    email.target = "_blank";
+    email.rel = "noopener noreferrer";
+    copyButton(actions, message, "Copy this message", "Copied", function () {
+      unsaved.code = false;
+    });
+  }
+
+  function facebookSteps(box) {
+    steps(box, [
+      "Open your Facebook page and edit its intro, the short text under the page's name.",
+      "Paste the code into the intro and save it. The intro is short, so you may need to trim it first.",
+      "Open your page in a private window, where you are not logged in, and check you can see the code.",
+    ]);
+    add(box, "p", "Do not put the code in a post, because our check cannot see posts. If you have a website, it works better than Facebook: send a new claim with your website's address.");
+  }
+
+  // Only the next steps stay on the page, so nobody sends the form twice.
+  function hideForm(form, status) {
+    var intro = document.getElementById("how-it-works");
+    if (intro) intro.hidden = true;
+    Array.prototype.forEach.call(form.children, function (el) {
+      if (el !== status) el.hidden = true;
+    });
+  }
+
+  function showClaimResult(status, answer, proofUrl, kind, place) {
+    var url = parseUrl(proofUrl);
+    var page = url ? url.href : proofUrl;
+    var facebook = isFacebook(url);
+    var day = lastDay();
+
+    // Moving focus to the heading reads the steps, so the region need not read them all again.
+    status.removeAttribute("role");
+    status.setAttribute("aria-live", "off");
     clear(status);
-    var box = add(status, "div", "", "ok");
-    add(box, "h2", "Thank you. Two more steps");
-    add(box, "p", "1. Put this code on your page at " + proofUrl + ". Anywhere on the page works. The strongest proof is a meta tag named opencampingdb-claim in the head of the page, with the code as its content. You can take it down once your claim is approved.");
-    add(box, "span", answer.code, "secret");
-    copyButton(box, answer.code, "Copy the code");
-    add(box, "p", "2. Save this token somewhere safe, such as a password manager. You need it to update your place later. It is shown only now, and we cannot show it again.");
-    add(box, "span", answer.token, "secret");
-    copyButton(box, answer.token, "Copy the token");
-    add(box, "p", "We check your page several times a day for 7 days. Once the code is there, a person reviews your claim, usually within a few days. Your reference is " + answer.id + ".");
-    box.setAttribute("tabindex", "-1");
-    box.focus();
+
+    var box = add(status, "div", "", "ok next-steps");
+    var title = add(box, "h2", (kind === "list" ? "We have your listing." : "We have your claim.") + " Now do these 2 steps");
+    add(box, "p", "Keep this page open until you have saved both. We do not email them to you and cannot show them again.");
+
+    add(box, "h3", "Step 1. Save your private token");
+    add(box, "p", "You need it to update your place later. Save it in a password manager or somewhere else safe. Treat it like a password: never put it on your website or send it to anyone.");
+    var token = copyText(box, "span", answer.token, "secret");
+    copyButton(add(box, "div", "", "actions"), token, "Copy the token", "Copied. Now paste it somewhere safe.");
+    var saved = add(box, "div", "", "check");
+    var tick = add(saved, "input");
+    tick.type = "checkbox";
+    tick.id = "token-saved";
+    add(saved, "label", "I have saved my token").htmlFor = "token-saved";
+    tick.addEventListener("change", function () {
+      unsaved.token = !tick.checked;
+    });
+
+    add(box, "h3", facebook ? "Step 2. Put this code on your Facebook page" : "Step 2. Put this code on your website");
+    add(box, "p", "It shows us the place is yours. Anyone may see it, so it is safe on your page.");
+    var code = copyText(box, "span", answer.code, "secret");
+    copyButton(add(box, "div", "", "actions"), code, "Copy the code", "Copied", function () {
+      unsaved.code = false;
+    });
+    var where = add(box, "p", "Put it on this page: ");
+    pageLink(where, url, page);
+    var when = add(box, "p", "Have it there by ");
+    add(when, "strong", day);
+    when.appendChild(document.createTextNode("."));
+    add(box, "p", "If that link does not open, or shows a security warning, our check cannot read your page. Send the form again with an address that works.");
+    if (facebook) facebookSteps(box);
+    else websiteSteps(box, answer, page, day);
+
+    add(box, "h3", "What happens next");
+    add(box, "p", "We look for the code several times a day for 7 days. Once we find it, a person reviews your " + (kind === "list" ? "listing" : "claim") + ", usually within a few days. There is no automatic email when it is approved.");
+    add(box, "p", "Leave the code up until your place shows as owner verified. Then you can take it down, and use your token to update your place.");
+    var again = add(box, "p", "Wrong page, or not up in time? ");
+    var link = add(again, "a", "Send the form again");
+    link.href = kind === "list" ? "list.html" : "claim.html?place=" + encodeURIComponent(place);
+    again.appendChild(document.createTextNode(" and use the new code and token."));
+    add(box, "p", "Your reference is " + answer.id + ".");
+    title.setAttribute("tabindex", "-1");
+    title.focus();
   }
 
   function showUpdateResult(status, answer) {
@@ -185,7 +412,12 @@
     box.focus();
   }
 
+  // Once a claim is sent, the page holds a token that cannot be shown again.
+  // Nothing may send the form a second time and replace it.
+  var claimSent = false;
+
   function submit(form, kind) {
+    if (claimSent) return;
     var status = document.getElementById("form-status");
     var button = form.querySelector("button[type=submit]");
     var body = builders[kind](form);
@@ -216,11 +448,29 @@
           .then(function (answer) {
             if (res.status === 202) {
               if (kind === "update") showUpdateResult(status, answer);
-              else showClaimResult(status, answer, body.claim.proof_url);
+              else if (answer.code && answer.token) {
+                claimSent = true;
+                unsaved.token = true;
+                unsaved.code = true;
+                window.addEventListener("beforeunload", warnBeforeLeaving);
+                hideForm(form, status);
+                try {
+                  showClaimResult(status, answer, body.claim.proof_url, kind, body.place);
+                } catch (e) {
+                  status.setAttribute("translate", "no");
+                  showErrors(status, "Your form was sent. Save these now, because we cannot show them again:", [
+                    "Your private token, to update your place later: " + answer.token,
+                    "The code to put on your website: " + answer.code,
+                  ]);
+                }
+              } else {
+                showErrors(status, "Your form was sent, but we could not show your code. Please send it again.");
+                return;
+              }
               form.reset();
               return;
             }
-            if (res.status === 400) showErrors(status, "Please check these and try again:", answer.details || []);
+            if (res.status === 400) showErrors(status, "Please check these and try again:", (answer.details || []).map(plainError));
             else if (res.status === 429) showErrors(status, "You have sent 5 owner forms today. Please try again tomorrow.");
             else showErrors(status, "Something went wrong (" + res.status + "). Please try again in a few minutes.");
           });
@@ -481,6 +731,13 @@
     if (locate) {
       locate.addEventListener("click", function () {
         useMyLocation(form);
+      });
+    }
+
+    var proof = form.elements.namedItem("proof_url");
+    if (proof) {
+      proof.addEventListener("change", function () {
+        proof.value = webAddress(proof.value.trim());
       });
     }
 

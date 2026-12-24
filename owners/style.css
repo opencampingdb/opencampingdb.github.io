@@ -245,6 +245,17 @@ button {
   color: var(--accent-text);
 }
 
+a.button {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  border-radius: 0.4rem;
+  padding: 0.7rem 1.1rem;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+a.button.secondary,
 button.secondary {
   background: transparent;
   color: var(--accent);
@@ -350,6 +361,57 @@ button.result span,
   font-size: 1.05rem;
 }
 
+.how {
+  margin: 0 0 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.next-steps .secret {
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.next-steps .check {
+  margin-top: 0.75rem;
+}
+
+.message {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.next-steps h2 {
+  margin-top: 0.25rem;
+}
+
+.next-steps h3 {
+  margin: 1.5rem 0 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.next-steps h4 {
+  margin: 1.25rem 0 0.25rem;
+}
+
+.next-steps p,
+.next-steps ol {
+  margin: 0.5rem 0;
+}
+
+.next-steps a:not(.button) {
+  overflow-wrap: anywhere;
+}
+
 footer {
   color: var(--muted);
   font-size: 0.9rem;
@@ -364,5 +426,11 @@ footer {
 
   h1 {
     font-size: 1.4rem;
+  }
+
+  /* Keeps a line free for "Copied", so nothing below it moves under a finger. */
+  .copied {
+    flex-basis: 100%;
+    min-height: 1.55em;
   }
 }

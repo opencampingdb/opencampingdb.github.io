@@ -39,3 +39,5 @@ The Pages workflow also publishes the schema files the latest data release attac
 ## How the forms submit
 
 Each form builds the JSON body from the [owner guide](https://github.com/opencampingdb/feedback-engine/blob/main/docs/owners.md) and posts it to `/v1/feedback`. A random id kept in the browser's local storage is sent as `device`, for the daily limit only. The token returned by a claim or listing is shown once on the page and is not stored anywhere in the browser.
+
+After a claim or listing the form is hidden and the page shows the next steps: save the token, then put the code on the page whose address was given. It also writes a message with the code for whoever looks after the website, to copy or to open in the owner's email app. That message never holds the token. Most browsers, though not iPhones, ask before the page is closed until the owner ticks that the token is saved and has copied the code.
