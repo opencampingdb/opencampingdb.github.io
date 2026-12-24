@@ -20,6 +20,11 @@
     <main id="main">
       <h1>Claim your place</h1>
       <p class="lead">For a place already in Open Camping DB. Not listed? <a href="list.html">List your place</a>.</p>
+      <ol id="how-it-works" class="how">
+        <li>Fill in this form. It takes about five minutes.</li>
+        <li>We show you a short code. Email it to us from the address on your website, or put it on your website.</li>
+        <li>We check it, then a person approves your claim.</li>
+      </ol>
       <form data-kind="claim" novalidate>
       <fieldset>
         <legend>Your place</legend>
@@ -44,9 +49,9 @@
       <fieldset>
         <legend>Show it is yours</legend>
         <div class="field">
-          <label for="proof_url">A page on your own website or public Facebook page</label>
-          <span class="hint" id="proof_url-hint">After you send this form you get a short code. Put it on this page so we can see the place is yours. It must start with https:// and be visible without logging in.</span>
-          <input type="url" id="proof_url" name="proof_url" aria-describedby="proof_url-hint" required inputmode="url" maxlength="500" placeholder="https://">
+          <label for="proof_url">Your website address</label>
+          <span class="hint" id="proof_url-hint">Your own home page is best, not a booking site. After you send this form, you email us from the address on this website, or put a short code on this page. No website? You can try your public Facebook page.</span>
+          <input type="url" id="proof_url" name="proof_url" aria-describedby="proof_url-hint" required inputmode="url" autocomplete="url" maxlength="500" placeholder="https://www.example.com.au">
         </div>
       </fieldset>
       <fieldset>
