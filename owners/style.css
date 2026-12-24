@@ -403,6 +403,11 @@ button.result span,
   margin: 1.25rem 0 0.25rem;
 }
 
+.next-steps h5 {
+  font-size: 1rem;
+  margin: 1rem 0 0.25rem;
+}
+
 .next-steps p,
 .next-steps ol {
   margin: 0.5rem 0;

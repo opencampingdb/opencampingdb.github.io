@@ -260,7 +260,7 @@
   }
 
   function isFacebook(url) {
-    return Boolean(url) && /(^|\.)(facebook|fb)\.com$/i.test(url.hostname);
+    return Boolean(url) && /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i.test(url.hostname);
   }
 
   // What to send to whoever looks after the website. It never holds the token.
@@ -289,6 +289,20 @@
     return el;
   }
 
+  // A ready message: shown, copied, or opened in the reader's email app. It never holds the token.
+  function readyMessage(parent, to, subject, text, openLabel, copyLabel) {
+    var message = copyText(parent, "div", text, "secret message");
+    var actions = add(parent, "div", "", "actions");
+    var email = add(actions, "a", openLabel, "button secondary");
+    email.href = "mailto:" + to + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text.replace(/\n/g, "\r\n"));
+    // In a new tab, so an email site that opens for the link never replaces this page.
+    email.target = "_blank";
+    email.rel = "noopener noreferrer";
+    copyButton(actions, message, copyLabel, "Copied", function () {
+      unsaved.code = false;
+    });
+  }
+
   function pageLink(parent, url, text) {
     if (!url || url.protocol !== "https:") return add(parent, "span", text);
     var link = add(parent, "a", text);
@@ -305,8 +319,29 @@
     });
   }
 
+  // Proof by email. The code is not a secret, so the address the email comes from is the proof.
+  function emailSteps(box, answer, page, kind) {
+    add(box, "h4", "Easiest: email us");
+    add(box, "p", "Send this email from the address shown on your website, such as on its contact page. An address that is not on your website does not count. If your website shows no email address, use the other way below.");
+    add(box, "p", "Before you send it, check that the From address is the one on your website. Never put your private token in an email.");
+    var to = add(box, "p", "To: ");
+    copyText(to, "strong", config.proofEmail);
+    var subject = "Owner claim " + answer.code;
+    copyText(add(box, "p", "Subject: "), "strong", subject);
+    readyMessage(
+      box,
+      config.proofEmail,
+      subject,
+      ["Hi,", "", "I filled in the owner " + (kind === "list" ? "listing" : "claim") + " form on the Open Camping DB website myself, and I look after the place.", "", "Code: " + answer.code, "Reference: " + answer.id, "Website: " + page, "", "Thank you"].join("\n"),
+      "Open this email",
+      "Copy the message",
+    );
+    add(box, "p", "Send it within 7 days. A person checks emails after those 7 days, because we look for the code on your website first. We then write to the address on your website, with the name and email you gave us, to check it was you. Please answer that email. We never ask for your token.");
+    add(box, "p", "Once your email is sent and your token is saved, you can close this page. If your browser asks whether you want to leave, that is fine.");
+  }
+
   function websiteSteps(box, answer, page, day) {
-    add(box, "h4", "If you look after the website yourself");
+    add(box, "h5", "If you look after the website yourself");
     steps(box, [
       "Open your website editor and go to that page.",
       "Paste the code near the top of the page as ordinary text, such as under the first paragraph. Small print is fine.",
@@ -315,19 +350,9 @@
     add(box, "p", "Our check only reads text that is part of the page itself, not pictures, pop-ups, chat boxes or other add-ons. Do not use a comment or review, because we cannot accept those.");
     add(box, "p", "Not sure how? Send the message below to whoever built your website.");
 
-    add(box, "h4", "If someone else looks after it");
+    add(box, "h5", "If someone else looks after it");
     add(box, "p", "Send them this message. It does not include your private token.");
-    var text = webPersonMessage(answer.code, page, day);
-    var message = copyText(box, "div", text, "secret message");
-    var actions = add(box, "div", "", "actions");
-    var email = add(actions, "a", "Email this message", "button secondary");
-    email.href = "mailto:?subject=" + encodeURIComponent("Please add a line to our website") + "&body=" + encodeURIComponent(text.replace(/\n/g, "\r\n"));
-    // In a new tab, so an email site that opens for the link never replaces this page.
-    email.target = "_blank";
-    email.rel = "noopener noreferrer";
-    copyButton(actions, message, "Copy this message", "Copied", function () {
-      unsaved.code = false;
-    });
+    readyMessage(box, "", "Please add a line to our website", webPersonMessage(answer.code, page, day), "Email this message", "Copy this message");
   }
 
   function facebookSteps(box) {
@@ -336,7 +361,7 @@
       "Paste the code into the intro and save it. The intro is short, so you may need to trim it first.",
       "Open your page in a private window, where you are not logged in, and check you can see the code.",
     ]);
-    add(box, "p", "Do not put the code in a post, because our check cannot see posts. If you have a website, it works better than Facebook: send a new claim with your website's address.");
+    add(box, "p", "Do not put the code in a post, because our check cannot see posts. If you have a website, use that instead: send a new claim with your website's address, and you can prove it with one email.");
   }
 
   // Only the next steps stay on the page, so nobody sends the form twice.
@@ -352,6 +377,8 @@
     var url = parseUrl(proofUrl);
     var page = url ? url.href : proofUrl;
     var facebook = isFacebook(url);
+    // A browser can hold an old config.js without the address: then only the website way shows.
+    var byEmail = !facebook && Boolean(config.proofEmail);
     var day = lastDay();
 
     // Moving focus to the heading reads the steps, so the region need not read them all again.
@@ -361,10 +388,10 @@
 
     var box = add(status, "div", "", "ok next-steps");
     var title = add(box, "h2", (kind === "list" ? "We have your listing." : "We have your claim.") + " Now do these 2 steps");
-    add(box, "p", "Keep this page open until you have saved both. We do not email them to you and cannot show them again.");
+    add(box, "p", "Keep this page open until you have saved your token and sent or copied the code. We cannot show the token or the code again, and we do not email them to you.");
 
     add(box, "h3", "Step 1. Save your private token");
-    add(box, "p", "You need it to update your place later. Save it in a password manager or somewhere else safe. Treat it like a password: never put it on your website or send it to anyone.");
+    add(box, "p", "You need it to update your place later. Save it in a password manager or somewhere else safe. Treat it like a password: never put it on your website or send it to anyone, including us.");
     var token = copyText(box, "span", answer.token, "secret");
     copyButton(add(box, "div", "", "actions"), token, "Copy the token", "Copied. Now paste it somewhere safe.");
     var saved = add(box, "div", "", "check");
@@ -376,8 +403,13 @@
       unsaved.token = !tick.checked;
     });
 
-    add(box, "h3", facebook ? "Step 2. Put this code on your Facebook page" : "Step 2. Put this code on your website");
-    add(box, "p", "It shows us the place is yours. Anyone may see it, so it is safe on your page.");
+    add(box, "h3", facebook ? "Step 2. Put this code on your Facebook page" : byEmail ? "Step 2. Show us the place is yours" : "Step 2. Put this code on your website");
+    if (byEmail) {
+      add(box, "p", "Choose one way. You do not need to do both.");
+      emailSteps(box, answer, page, kind);
+      add(box, "h4", "Quicker: put this code on your website");
+    }
+    add(box, "p", "Anyone may see the code, so it is safe on your page.");
     var code = copyText(box, "span", answer.code, "secret");
     copyButton(add(box, "div", "", "actions"), code, "Copy the code", "Copied", function () {
       unsaved.code = false;
@@ -392,8 +424,8 @@
     else websiteSteps(box, answer, page, day);
 
     add(box, "h3", "What happens next");
-    add(box, "p", "We look for the code several times a day for 7 days. Once we find it, a person reviews your " + (kind === "list" ? "listing" : "claim") + ", usually within a few days. There is no automatic email when it is approved.");
-    add(box, "p", "Leave the code up until your place shows as owner verified. Then you can take it down, and use your token to update your place.");
+    add(box, "p", "We look for the code several times a day for 7 days. Once we find it, a person reviews your " + (kind === "list" ? "listing" : "claim") + ", usually within a few days." + (byEmail ? " If you emailed us instead, a person checks your email after those 7 days and writes back to you." : "") + " There is no automatic email when your place is approved.");
+    add(box, "p", "Once your place shows as owner verified, use your token to update it. If you put the code on your page, leave it there until then.");
     var again = add(box, "p", "Wrong page, or not up in time? ");
     var link = add(again, "a", "Send the form again");
     link.href = kind === "list" ? "list.html" : "claim.html?place=" + encodeURIComponent(place);

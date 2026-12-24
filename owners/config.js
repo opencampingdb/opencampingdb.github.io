@@ -6,4 +6,6 @@ window.OCDB_CONFIG = {
   intake: "https://ocdb-feedback-intake.scrytch.workers.dev/v1/feedback",
   appKey: "65021aab2cb8feeff70c13bbf39c4d61",
   appVersion: "owner-page-1.0.0",
+  // Where owners can email their claim code from the address on their website.
+  proofEmail: "support@opencampingdb.au",
 };
