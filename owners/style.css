@@ -439,3 +439,24 @@ footer {
     min-height: 1.55em;
   }
 }
+
+.scroll {
+  overflow-x: auto;
+}
+
+.sdks {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sdks th,
+.sdks td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sdks tbody th {
+  font-weight: normal;
+}
