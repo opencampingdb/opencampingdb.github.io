@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://ocdb-feedback-intake.scrytch.workers.dev; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <meta name="description" content="Open Camping DB: a free, open dataset of camp sites, caravan parks, rest areas and places to stop in Australia, built from OpenStreetMap and updated every night. Download it under the ODbL or read it with npm packages.">
+    <meta name="description" content="Open Camping DB: a free, open dataset of camp sites, caravan parks, rest areas and places to stop in Australia, built from OpenStreetMap and updated every night. Download it under the ODbL or use it from the JavaScript, Swift and Kotlin SDKs.">
     <link rel="canonical" href="https://opencampingdb.github.io/">
     <title>Open Camping DB: free open data of camp sites in Australia</title>
     <link rel="stylesheet" href="owners/style.css">
@@ -41,12 +41,26 @@
       <ul class="choices">
         <li><a href="owners/"><strong>For owners</strong>Claim your place, keep it up to date or list your private property.</a></li>
         <li><a href="https://github.com/opencampingdb/data"><strong>The data</strong>Download it and read the licence.</a></li>
-        <li><a href="https://github.com/opencampingdb/data/blob/main/CONNECTING.md"><strong>For app developers</strong>Show the places in your app, from the quickstart, the npm packages and the rules for AI agents.</a></li>
+        <li><a href="https://github.com/opencampingdb/data/blob/main/CONNECTING.md"><strong>For app developers</strong>Show the places in your app, from the quickstart, the SDKs and the rules for AI agents.</a></li>
         <li><a href="https://maproulette.org/browse/projects/66368"><strong>For OpenStreetMap mappers</strong>Help resolve issues with sites and places, and what travellers report, on MapRoulette.</a></li>
       </ul>
+      <h2 id="sdks">SDKs</h2>
+      <p>Building an app? Each SDK reads the places, offline too, and sends what travellers report.</p>
+      <div class="scroll">
+        <table class="sdks">
+          <thead>
+            <tr><th scope="col">Your app</th><th scope="col">SDK</th><th scope="col">Read</th><th scope="col">Send</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">JavaScript, TypeScript, React Native, web</th><td><a href="https://github.com/opencampingdb/ocdb-js#readme">ocdb-js</a></td><td><a href="https://github.com/opencampingdb/ocdb-js/blob/main/docs/places.md">Read places</a></td><td><a href="https://github.com/opencampingdb/ocdb-js/blob/main/docs/feedback.md">Send feedback</a></td></tr>
+            <tr><th scope="row">Swift: iPhone, iPad, Mac</th><td><a href="https://github.com/opencampingdb/ocdb-swift#readme">ocdb-swift</a> (beta)</td><td><a href="https://github.com/opencampingdb/ocdb-swift#quickstart">Read places</a></td><td><a href="https://github.com/opencampingdb/ocdb-swift#send-feedback">Send feedback</a></td></tr>
+            <tr><th scope="row">Kotlin: Android</th><td><a href="https://github.com/opencampingdb/ocdb-kotlin#readme">ocdb-kotlin</a> (beta)</td><td><a href="https://github.com/opencampingdb/ocdb-kotlin#quickstart">Read places</a></td><td><a href="https://github.com/opencampingdb/ocdb-kotlin#send-feedback">Send feedback</a></td></tr>
+          </tbody>
+        </table>
+      </div>
     </main>
     <footer>
-      <p>Open Camping DB is a free, open list of places to camp and stop in Australia. Data &copy; OpenStreetMap contributors, Open Camping DB, under the ODbL.</p>
+      <p>Open Camping DB is a free, open list of places to camp and stop in Australia. Data &copy; OpenStreetMap contributors, Open Camping DB, under the ODbL. Addresses: G-NAF and suburb boundaries &copy; Geoscape Australia.</p>
       <p><a href="owners/terms.html">Owner terms</a> &middot; Questions or takedowns: <a href="https://github.com/opencampingdb/data/issues/new/choose">open an issue</a>, or <a href="https://github.com/opencampingdb/data/security/advisories/new">report it privately</a></p>
     </footer>
   </body>
